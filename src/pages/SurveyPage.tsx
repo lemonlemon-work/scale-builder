@@ -125,72 +125,102 @@ const SurveyPage: React.FC = () => {
   if (!survey) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-gray-500">加载中...</div>
+        <div className="text-secondary-500">加载中...</div>
       </div>
     );
   }
 
   if (result) {
     return (
-      <div className="survey-results-page py-10">
-        <div className="container mx-auto px-4">
-          <div className="max-w-2xl mx-auto">
-            <div className="card text-center mb-8">
-              <div className="text-6xl mb-4">✅</div>
-              <h1 className="text-3xl font-bold mb-2">提交成功！</h1>
-              <p className="text-gray-600">您的回答已保存</p>
+      <div className="survey-results-page py-8 sm:py-12 bg-secondary-50 min-h-screen">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Success Header */}
+          <div className="bg-white rounded-2xl shadow-card border border-secondary-200 text-center p-8 sm:p-12 mb-8">
+            <div className="w-20 h-20 mx-auto mb-6 bg-success-50 rounded-full flex items-center justify-center">
+              <svg className="w-10 h-10 text-success-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h1 className="text-3xl font-bold text-secondary-900 mb-3">
+              提交成功！
+            </h1>
+            <p className="text-lg text-secondary-500">
+              您的回答已保存，感谢您的参与
+            </p>
+          </div>
+
+          {/* Score Overview */}
+          <div className="bg-white rounded-2xl shadow-card border border-secondary-200 p-6 sm:p-8 mb-8">
+            <h2 className="text-xl font-semibold text-secondary-900 mb-6 flex items-center gap-2">
+              <svg className="w-6 h-6 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+              得分概览
+            </h2>
+            
+            {/* Total Score Card */}
+            <div className="bg-gradient-to-br from-primary-50 to-primary-100 rounded-xl p-6 mb-8 text-center">
+              <p className="text-sm text-secondary-500 mb-2 uppercase tracking-wide font-medium">
+                总得分
+              </p>
+              <p className="text-5xl font-bold text-primary-600 mb-2">
+                {result.totalScore}
+              </p>
             </div>
 
-            <div className="card">
-              <h2 className="text-xl font-semibold mb-4">得分概览</h2>
-              
-              <div className="mb-6 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl">
-                <p className="text-sm text-gray-500 mb-2">总得分</p>
-                <p className="text-4xl font-bold text-blue-600">{result.totalScore}</p>
-              </div>
-
-              {result.categoryScores.length > 0 && (
-                <div>
-                  <h3 className="font-medium mb-3">分类得分</h3>
-                  <div className="space-y-4">
-                    {result.categoryScores.map((categoryScore) => (
-                      <div key={categoryScore.category} className="p-4 bg-gray-50 rounded-lg">
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="font-medium">{categoryScore.category}</span>
-                          <span className="text-sm text-gray-600">
-                            {categoryScore.score} / {categoryScore.maxScore}
-                          </span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-3">
-                          <div
-                            className="bg-blue-600 h-3 rounded-full transition-all duration-500"
-                            style={{ width: `${categoryScore.percentage}%` }}
-                          />
-                        </div>
-                        <p className="text-right text-sm text-gray-500 mt-1">
-                          {categoryScore.percentage.toFixed(1)}%
-                        </p>
+            {/* Category Scores */}
+            {result.categoryScores.length > 0 && (
+              <div>
+                <h3 className="text-base font-semibold text-secondary-700 mb-4">
+                  分类得分
+                </h3>
+                <div className="space-y-5">
+                  {result.categoryScores.map((categoryScore) => (
+                    <div key={categoryScore.category} className="bg-secondary-50 rounded-xl p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="font-semibold text-secondary-800">
+                          {categoryScore.category}
+                        </span>
+                        <span className="text-sm text-secondary-600 bg-white px-3 py-1 rounded-lg">
+                          {categoryScore.score} / {categoryScore.maxScore}
+                        </span>
                       </div>
-                    ))}
-                  </div>
+                      <div className="w-full bg-secondary-200 rounded-full h-3.5 overflow-hidden">
+                        <div
+                          className="bg-gradient-to-r from-primary-500 to-primary-600 h-full rounded-full transition-all duration-700 ease-out"
+                          style={{ width: `${Math.min(categoryScore.percentage, 100)}%` }}
+                        />
+                      </div>
+                      <p className="text-right text-sm text-secondary-500 mt-2">
+                        {categoryScore.percentage.toFixed(1)}%
+                      </p>
+                    </div>
+                  ))}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
+          </div>
 
-            <div className="flex justify-center gap-4 mt-8">
-              <button
-                onClick={() => navigate('/surveys')}
-                className="px-6 py-3 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition-colors"
-              >
-                返回问卷列表
-              </button>
-              <button
-                onClick={() => navigate('/builder')}
-                className="px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
-              >
-                创建新问卷
-              </button>
-            </div>
+          {/* Action Buttons */}
+          <div className="flex flex-col sm:flex-row justify-center gap-4">
+            <button
+              onClick={() => navigate('/surveys')}
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-secondary-700 font-medium rounded-xl border-2 border-secondary-200 hover:bg-secondary-50 hover:border-secondary-300 transition-all"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              </svg>
+              返回问卷列表
+            </button>
+            <button
+              onClick={() => navigate('/builder')}
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary-600 text-white font-medium rounded-xl hover:bg-primary-700 transition-all shadow-lg shadow-primary-200"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+              创建新问卷
+            </button>
           </div>
         </div>
       </div>
@@ -198,74 +228,109 @@ const SurveyPage: React.FC = () => {
   }
 
   return (
-    <div className="survey-page py-10">
-      <div className="container mx-auto px-4">
-        <div className="max-w-3xl mx-auto">
-          <div className="mb-8">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h1 className="text-2xl font-bold">{survey.title}</h1>
-                {survey.description && (
-                  <p className="text-gray-600 mt-1">{survey.description}</p>
-                )}
-              </div>
-              <div className="text-sm text-gray-500">
-                题目 {currentQuestionIndex + 1} / {totalQuestions}
+    <div className="survey-page min-h-screen bg-secondary-50">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+        {/* Survey Header */}
+        <div className="mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
+            <div className="flex-1">
+              <h1 className="text-2xl sm:text-3xl font-bold text-secondary-900 mb-2">
+                {survey.title}
+              </h1>
+              {survey.description && (
+                <p className="text-secondary-600 text-base leading-relaxed">
+                  {survey.description}
+                </p>
+              )}
+            </div>
+            <div className="flex-shrink-0">
+              <div className="bg-white px-4 py-2 rounded-xl border border-secondary-200 shadow-sm">
+                <span className="text-sm text-secondary-500">题目</span>
+                <span className="ml-2 text-lg font-bold text-primary-600">
+                  {currentQuestionIndex + 1}
+                </span>
+                <span className="text-secondary-400 mx-1">/</span>
+                <span className="text-lg font-semibold text-secondary-600">
+                  {totalQuestions}
+                </span>
               </div>
             </div>
+          </div>
 
-            <div className="w-full bg-gray-200 rounded-full h-2">
+          {/* Progress Bar */}
+          <div className="relative">
+            <div className="w-full bg-secondary-200 rounded-full h-2.5 overflow-hidden">
               <div
-                className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                className="h-full bg-gradient-to-r from-primary-500 to-primary-600 rounded-full transition-all duration-500 ease-out"
                 style={{
                   width: `${((currentQuestionIndex + 1) / totalQuestions) * 100}%`,
                 }}
               />
             </div>
+            <div className="flex justify-between mt-2 text-xs text-secondary-400">
+              <span>开始</span>
+              <span>{Math.round(((currentQuestionIndex + 1) / totalQuestions) * 100)}%</span>
+              <span>完成</span>
+            </div>
           </div>
+        </div>
 
-          <div className="card">
-            {currentQuestion && (
-              <div>
-                <QuestionRenderer
-                  question={currentQuestion}
-                  value={currentAnswer}
-                  onChange={handleAnswerChange}
-                />
+        {/* Question Card */}
+        <div className="bg-white rounded-2xl shadow-card border border-secondary-200 p-6 sm:p-8 mb-8">
+          {currentQuestion && (
+            <div className="animate-fade-in">
+              <QuestionRenderer
+                question={currentQuestion}
+                value={currentAnswer}
+                onChange={handleAnswerChange}
+              />
 
-                {errors.has(currentQuestion.id) && (
-                  <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
+              {/* Error Message */}
+              {errors.has(currentQuestion.id) && (
+                <div className="mt-6 p-4 bg-danger-50 border-2 border-danger-200 rounded-xl flex items-start gap-3">
+                  <svg className="w-5 h-5 text-danger-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
+                  <p className="text-danger-700 text-sm font-medium">
                     此题为必答题，请完成后继续
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
-          <div className="flex items-center justify-between mt-8">
+        {/* Navigation Bar */}
+        <div className="bg-white rounded-2xl shadow-card border border-secondary-200 p-4 sm:p-6">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            {/* Prev Button */}
             <button
               onClick={handlePrev}
               disabled={isFirstQuestion}
-              className={`px-6 py-3 font-medium rounded-lg transition-colors ${
+              className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl font-medium transition-all ${
                 isFirstQuestion
-                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  ? 'bg-secondary-100 text-secondary-400 cursor-not-allowed'
+                  : 'bg-secondary-100 text-secondary-700 hover:bg-secondary-200'
               }`}
             >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
               上一题
             </button>
 
-            <div className="flex items-center gap-2">
+            {/* Question Indicators */}
+            <div className="flex flex-wrap items-center justify-center gap-2">
               {survey.questions.map((_, index) => (
                 <button
                   key={index}
                   onClick={() => handleJumpToQuestion(index)}
-                  className={`w-8 h-8 rounded-full text-sm font-medium transition-all ${
+                  className={`w-10 h-10 rounded-lg text-sm font-semibold transition-all duration-200 ${
                     index === currentQuestionIndex
-                      ? 'bg-blue-600 text-white'
+                      ? 'bg-primary-600 text-white shadow-lg shadow-primary-200 scale-110'
                       : answers.has(survey.questions[index].id)
-                      ? 'bg-blue-100 text-blue-600 hover:bg-blue-200'
-                      : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                      ? 'bg-primary-100 text-primary-700 hover:bg-primary-200'
+                      : 'bg-secondary-100 text-secondary-500 hover:bg-secondary-200 hover:text-secondary-700'
                   }`}
                 >
                   {index + 1}
@@ -273,16 +338,35 @@ const SurveyPage: React.FC = () => {
               ))}
             </div>
 
+            {/* Next/Submit Button */}
             <button
               onClick={handleNext}
               disabled={isSubmitting}
-              className="px-8 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 px-8 py-3 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 transition-all shadow-lg shadow-primary-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
             >
-              {isSubmitting
-                ? '提交中...'
-                : isLastQuestion
-                ? '提交问卷'
-                : '下一题'}
+              {isSubmitting ? (
+                <>
+                  <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                  </svg>
+                  提交中...
+                </>
+              ) : isLastQuestion ? (
+                <>
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                  提交问卷
+                </>
+              ) : (
+                <>
+                  下一题
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </>
+              )}
             </button>
           </div>
         </div>

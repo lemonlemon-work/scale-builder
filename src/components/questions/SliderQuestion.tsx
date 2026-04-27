@@ -22,24 +22,33 @@ const SliderQuestion: React.FC<SliderQuestionProps> = ({
 
   return (
     <div className="question-container">
-      <div className="mb-3">
-        <h4 className="question-title">
+      <div className="mb-5">
+        <h4 className="text-lg font-semibold text-secondary-900 leading-relaxed">
           {question.title}
-          {question.required && <span className="text-red-500 ml-1">*</span>}
+          {question.required && <span className="text-danger-500 ml-1.5">*</span>}
         </h4>
         {question.description && (
-          <p className="text-gray-600 text-sm">{question.description}</p>
+          <p className="text-secondary-500 text-sm mt-1.5">{question.description}</p>
         )}
       </div>
-      <div className="slider-container">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-sm text-gray-500">{min}</span>
+      <div className="slider-container bg-secondary-50 rounded-xl p-6">
+        <div className="flex items-center justify-between mb-6">
           <div className="text-center">
-            <span className="text-3xl font-bold text-blue-600">{value}</span>
+            <span className="text-xs text-secondary-500 block mb-1">最小值</span>
+            <span className="text-base font-semibold text-secondary-600">{min}</span>
           </div>
-          <span className="text-sm text-gray-500">{max}</span>
+          <div className="text-center">
+            <span className="text-xs text-secondary-500 block mb-1">当前值</span>
+            <span className="text-4xl font-bold text-primary-600 bg-primary-100 px-4 py-2 rounded-lg">
+              {value}
+            </span>
+          </div>
+          <div className="text-center">
+            <span className="text-xs text-secondary-500 block mb-1">最大值</span>
+            <span className="text-base font-semibold text-secondary-600">{max}</span>
+          </div>
         </div>
-        <div className="relative">
+        <div className="relative mb-4">
           <input
             type="range"
             min={min}
@@ -48,17 +57,17 @@ const SliderQuestion: React.FC<SliderQuestionProps> = ({
             value={value}
             onChange={(e) => onChange(Number(e.target.value))}
             disabled={disabled}
-            className="w-full h-3 bg-gray-200 rounded-lg appearance-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full h-3 bg-secondary-200 rounded-lg appearance-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             style={{
-              background: `linear-gradient(to right, #3b82f6 0%, #3b82f6 ${percentage}%, #e5e7eb ${percentage}%, #e5e7eb 100%)`,
+              background: `linear-gradient(to right, #3b82f6 0%, #3b82f6 ${percentage}%, #e2e8f0 ${percentage}%, #e2e8f0 100%)`,
             }}
           />
         </div>
-        <div className="flex justify-between mt-2">
+        <div className="flex justify-between">
           {question.options.length > 0 && (
             <>
               {question.options.map((option) => (
-                <span key={option.id} className="text-xs text-gray-500">
+                <span key={option.id} className="text-sm text-secondary-500 font-medium">
                   {option.label}
                 </span>
               ))}

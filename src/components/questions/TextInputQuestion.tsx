@@ -16,13 +16,13 @@ const TextInputQuestion: React.FC<TextInputQuestionProps> = ({
 }) => {
   return (
     <div className="question-container">
-      <div className="mb-3">
-        <h4 className="question-title">
+      <div className="mb-5">
+        <h4 className="text-lg font-semibold text-secondary-900 leading-relaxed">
           {question.title}
-          {question.required && <span className="text-red-500 ml-1">*</span>}
+          {question.required && <span className="text-danger-500 ml-1.5">*</span>}
         </h4>
         {question.description && (
-          <p className="text-gray-600 text-sm">{question.description}</p>
+          <p className="text-secondary-500 text-sm mt-1.5">{question.description}</p>
         )}
       </div>
       <div className="text-input-container">
@@ -31,9 +31,12 @@ const TextInputQuestion: React.FC<TextInputQuestionProps> = ({
           onChange={(e) => onChange(e.target.value)}
           placeholder={question.placeholder || '请输入您的回答...'}
           disabled={disabled}
-          className="w-full min-h-32 p-4 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-4 focus:ring-blue-50 focus:outline-none transition-all resize-y disabled:bg-gray-50 disabled:opacity-60"
-          rows={4}
+          className="w-full min-h-40 p-5 border-2 border-secondary-200 rounded-xl focus:border-primary-500 focus:ring-4 focus:ring-primary-50 focus:outline-none transition-all duration-200 resize-y disabled:bg-secondary-50 disabled:opacity-60 text-base text-secondary-800 placeholder:text-secondary-400"
+          rows={5}
         />
+        <p className="text-xs text-secondary-400 mt-2 text-right">
+          字数：{value.length} 字
+        </p>
       </div>
     </div>
   );

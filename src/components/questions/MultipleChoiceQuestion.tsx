@@ -26,35 +26,39 @@ const MultipleChoiceQuestion: React.FC<MultipleChoiceQuestionProps> = ({
 
   return (
     <div className="question-container">
-      <div className="mb-3">
-        <h4 className="question-title">
+      <div className="mb-5">
+        <h4 className="text-lg font-semibold text-secondary-900 leading-relaxed">
           {question.title}
-          {question.required && <span className="text-red-500 ml-1">*</span>}
+          {question.required && <span className="text-danger-500 ml-1.5">*</span>}
         </h4>
         {question.description && (
-          <p className="text-gray-600 text-sm">{question.description}</p>
+          <p className="text-secondary-500 text-sm mt-1.5">{question.description}</p>
         )}
       </div>
       <div className="options-container flex flex-col gap-3">
         {question.options.map((option) => (
           <label
             key={option.id}
-            className={`option-item flex items-center gap-3 p-4 border-2 rounded-lg cursor-pointer transition-all ${
+            className={`option-item flex items-center gap-4 p-4 border-2 rounded-xl cursor-pointer transition-all duration-200 ${
               currentValues.includes(option.value)
-                ? 'border-blue-500 bg-blue-50'
-                : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                ? 'border-primary-500 bg-primary-50 ring-4 ring-primary-100'
+                : 'border-secondary-200 hover:border-primary-300 hover:bg-primary-50/50'
             } ${disabled ? 'opacity-60 cursor-not-allowed' : ''}`}
           >
-            <input
-              type="checkbox"
-              name={`question-${question.id}-${option.id}`}
-              value={option.value}
-              checked={currentValues.includes(option.value)}
-              onChange={() => handleChange(option.value)}
-              disabled={disabled}
-              className="w-4 h-4 text-blue-600 rounded"
-            />
-            <span className="option-label font-medium">{option.label}</span>
+            <div className="relative">
+              <input
+                type="checkbox"
+                name={`question-${question.id}-${option.id}`}
+                value={option.value}
+                checked={currentValues.includes(option.value)}
+                onChange={() => handleChange(option.value)}
+                disabled={disabled}
+                className="w-5 h-5 text-primary-600 border-secondary-300 rounded focus:ring-primary-500 cursor-pointer"
+              />
+            </div>
+            <span className="option-label text-base font-medium text-secondary-800">
+              {option.label}
+            </span>
           </label>
         ))}
       </div>

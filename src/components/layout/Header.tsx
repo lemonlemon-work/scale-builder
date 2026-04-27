@@ -4,16 +4,18 @@ import { Link, useLocation } from 'react-router-dom';
 const Header: React.FC = () => {
   const location = useLocation();
 
-  const isActive = (path: string) => {
-    return location.pathname === path ? 'text-blue-600' : 'text-gray-600 hover:text-gray-900';
-  };
+  const navItems = [
+    { path: '/', label: '首页' },
+    { path: '/builder', label: '构建器' },
+    { path: '/surveys', label: '我的问卷' },
+  ];
 
   return (
-    <header className="bg-white shadow-sm sticky top-0 z-50">
-      <div className="container mx-auto px-4 py-4">
-        <div className="flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
+    <header className="bg-white border-b border-secondary-100 sticky top-0 z-50 shadow-sm">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          <Link to="/" className="flex items-center gap-3 group">
+            <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl flex items-center justify-center shadow-lg shadow-primary-200 group-hover:shadow-primary-300 transition-shadow">
               <svg
                 className="w-6 h-6 text-white"
                 fill="none"
@@ -28,28 +30,31 @@ const Header: React.FC = () => {
                 />
               </svg>
             </div>
-            <div>
-              <h1 className="text-xl font-bold text-gray-900">Scale Builder</h1>
-              <p className="text-xs text-gray-500">通用问卷/量表系统</p>
+            <div className="hidden sm:block">
+              <h1 className="text-lg font-bold text-secondary-900 leading-tight">
+                Scale Builder
+              </h1>
+              <p className="text-xs text-secondary-500">通用问卷/量表系统</p>
             </div>
           </Link>
 
-          <nav className="flex items-center gap-6">
-            <Link to="/" className={`font-medium transition-colors ${isActive('/')}`}>
-              首页
-            </Link>
-            <Link
-              to="/builder"
-              className={`font-medium transition-colors ${isActive('/builder')}`}
-            >
-              构建器
-            </Link>
-            <Link
-              to="/surveys"
-              className={`font-medium transition-colors ${isActive('/surveys')}`}
-            >
-              我的问卷
-            </Link>
+          <nav className="flex items-center gap-1">
+            {navItems.map((item) => {
+              const isActive = location.pathname === item.path;
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                    isActive
+                      ? 'bg-primary-50 text-primary-700'
+                      : 'text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
         </div>
       </div>

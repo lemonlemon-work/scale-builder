@@ -243,7 +243,14 @@ export const useSurveyStore = create<SurveyState>((set, get) => ({
             const option = question.options.find((o) => o.value === val);
             return sum + (option ? (option.weight ?? option.value) * rankWeight : 0);
           }, 0);
-          maxQuestionScore = question.options.reduce(
+          
+          const sortedOptions = [...question.options].sort((a, b) => {
+            const weightA = a.weight ?? a.value;
+            const weightB = b.weight ?? b.value;
+            return weightB - weightA;
+          });
+          
+          maxQuestionScore = sortedOptions.reduce(
             (sum, o, index) => sum + (o.weight ?? o.value) * (maxRank - index),
             0
           );

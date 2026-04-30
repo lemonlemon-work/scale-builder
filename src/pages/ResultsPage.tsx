@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSurveyStore } from '../store/surveyStore';
-import { QuestionType, SurveyResult, CategoryScore } from '../types';
+import { QuestionType, SurveyResult, CategoryScore, Option } from '../types';
 
 const calculatePercentile = (sortedValues: number[], percentile: number): number => {
   if (sortedValues.length === 0) return 0;
@@ -24,16 +24,17 @@ const calculateFrequencyDistribution = (
   min: number,
   max: number,
   bins: number = 5
-): { range: string; count: number; percentage: number }[] => {
+): { range: string; count: number; percentage: number; midPoint: number }[] => {
   if (values.length === 0) return [];
   
-  const result: { range: string; count: number; percentage: number }[] = [];
+  const result: { range: string; count: number; percentage: number; midPoint: number }[] = [];
   const binSize = (max - min) / bins;
   
   for (let i = 0; i < bins; i++) {
     const binMin = min + i * binSize;
     const binMax = min + (i + 1) * binSize;
     const isLast = i === bins - 1;
+    const midPoint = (binMin + binMax) / 2;
     
     let count = 0;
     if (isLast) {
@@ -50,6 +51,7 @@ const calculateFrequencyDistribution = (
           : `${binMin.toFixed(0)} - ${binMax.toFixed(0)}`,
       count,
       percentage: values.length > 0 ? (count / values.length) * 100 : 0,
+      midPoint,
     });
   }
   
@@ -95,6 +97,13 @@ const extractHighFrequencyWords = (
     percentage: totalWords > 0 ? (count / totalWords) * 100 : 0,
   }));
 };
+
+interface RankingStats {
+  totalAnswers: number;
+  positionFrequency: Map<number, number[]>;
+  commonCombinations: { combination: number[]; count: number; percentage: number }[];
+  optionLabels: Map<number, string>;
+}
 
 const ResultsPage: React.FC = () => {
   const { surveyId } = useParams<{ surveyId: string }>();
@@ -174,9 +183,11 @@ const ResultsPage: React.FC = () => {
         q25: number;
         q75: number;
         mean: number;
-        frequencyDistribution: { range: string; count: number; percentage: number }[];
+        frequencyDistribution: { range: string; count: number; percentage: number; midPoint: number }[];
         highFrequencyWords: { word: string; count: number; percentage: number }[];
         answerLengthStats: { short: number; medium: number; long: number };
+        rankingStats: RankingStats | null;
+        questionOptions: Option[];
       }
     > = {};
 
@@ -202,8 +213,25 @@ const ResultsPage: React.FC = () => {
         frequencyDistribution: [],
         highFrequencyWords: [],
         answerLengthStats: { short: 0, medium: 0, long: 0 },
+        rankingStats: question.type === QuestionType.RANKING ? {
+          totalAnswers: 0,
+          positionFrequency: new Map(),
+          commonCombinations: [],
+          optionLabels: new Map(),
+        } : null,
+        questionOptions: [...question.options],
       };
+
+      if (question.type === QuestionType.RANKING && stats[question.id].rankingStats) {
+        const rs = stats[question.id].rankingStats!;
+        question.options.forEach((opt) => {
+          rs.optionLabels.set(opt.value, opt.label);
+          rs.positionFrequency.set(opt.value, new Array(question.options.length).fill(0));
+        });
+      }
     });
+
+    const rankingCombinations: Map<string, { combination: number[]; count: number }> = new Map();
 
     responses.forEach((response) => {
       response.answers.forEach((answer) => {
@@ -235,15 +263,36 @@ const ResultsPage: React.FC = () => {
             break;
 
           case QuestionType.SLIDER:
-          case QuestionType.RANKING:
             if (typeof answer.value === 'number') {
               questionStat.numericValues.push(answer.value);
-            } else if (Array.isArray(answer.value)) {
-              answer.value.forEach((val) => {
-                if (typeof val === 'number') {
-                  questionStat.numericValues.push(val);
+            }
+            break;
+
+          case QuestionType.RANKING:
+            {
+              const rs = questionStat.rankingStats;
+              if (!rs) break;
+              
+              const combination = Array.isArray(answer.value) 
+                ? answer.value.map(v => Number(v))
+                : [Number(answer.value)];
+              
+              rs.totalAnswers++;
+              
+              combination.forEach((val, position) => {
+                const freq = rs.positionFrequency.get(val);
+                if (freq !== undefined) {
+                  freq[position]++;
                 }
               });
+              
+              const comboKey = combination.join(',');
+              const existing = rankingCombinations.get(comboKey);
+              if (existing) {
+                existing.count++;
+              } else {
+                rankingCombinations.set(comboKey, { combination, count: 1 });
+              }
             }
             break;
 
@@ -290,6 +339,21 @@ const ResultsPage: React.FC = () => {
             qs.answerLengthStats.long++;
           }
         });
+      }
+
+      if (qs.rankingStats && qs.rankingStats.totalAnswers > 0) {
+        const rs = qs.rankingStats;
+        
+        const sortedCombinations = Array.from(rankingCombinations.entries())
+          .map(([key, data]) => ({
+            combination: data.combination,
+            count: data.count,
+            percentage: (data.count / rs.totalAnswers) * 100,
+          }))
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 5);
+        
+        rs.commonCombinations = sortedCombinations;
       }
     });
 
@@ -346,6 +410,12 @@ const ResultsPage: React.FC = () => {
     [QuestionType.TEXT_INPUT]: '文本输入',
     [QuestionType.SLIDER]: '滑块题',
     [QuestionType.RANKING]: '排序题',
+  };
+
+  const getPositionLabel = (position: number, totalPositions: number): string => {
+    const labels = ['第1位', '第2位', '第3位', '第4位', '第5位', '第6位', '第7位', '第8位'];
+    if (position < labels.length) return labels[position];
+    return `第${position + 1}位`;
   };
 
   return (
@@ -542,6 +612,7 @@ const ResultsPage: React.FC = () => {
                     );
                     const hasNumericStats = qs.numericValues.length > 0;
                     const hasTextStats = qs.textAnswers.length > 0;
+                    const hasRankingStats = qs.rankingStats && qs.rankingStats.totalAnswers > 0;
                     const isExpanded = expandedTextQuestions.has(question.id);
 
                     return (
@@ -617,7 +688,7 @@ const ResultsPage: React.FC = () => {
                           </div>
                         )}
 
-                        {hasNumericStats && !hasOptionsStats && qs.frequencyDistribution.length > 0 && (
+                        {hasNumericStats && qs.type === QuestionType.SLIDER && qs.frequencyDistribution.length > 0 && (
                           <div className="space-y-6">
                             <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
                               <div className="bg-secondary-50 rounded-xl p-4 text-center">
@@ -649,27 +720,172 @@ const ResultsPage: React.FC = () => {
                                 </svg>
                                 分布直方图
                               </h4>
-                              <div className="flex items-end gap-2 h-48">
-                                {qs.frequencyDistribution.map((bin, i) => (
-                                  <div key={i} className="flex-1 flex flex-col items-center gap-2">
-                                    <div className="text-xs font-medium text-secondary-600 mb-1">
-                                      {bin.count}人
-                                    </div>
-                                    <div className="w-full bg-secondary-200 rounded-t-lg flex items-end justify-center" style={{ height: '160px' }}>
-                                      <div
-                                        className="w-full bg-gradient-to-t from-primary-600 to-primary-400 rounded-t-lg transition-all duration-500"
+                              <div className="relative">
+                                <div className="flex items-end justify-center gap-3 h-52 px-8">
+                                  {qs.frequencyDistribution.map((bin, i) => (
+                                    <div key={i} className="flex flex-col items-center">
+                                      <div className="text-xs font-medium text-secondary-600 mb-1">
+                                        {bin.count}人
+                                      </div>
+                                      <div 
+                                        className="w-12 bg-gradient-to-t from-primary-600 to-primary-400 rounded-t-lg transition-all duration-500 flex-shrink-0"
                                         style={{ 
-                                          height: `${Math.max(5, bin.percentage * 1.6)}px`,
+                                          height: `${Math.max(8, bin.percentage * 2)}px`,
                                         }}
                                       />
                                     </div>
-                                    <p className="text-xs text-secondary-500 text-center truncate w-full">
-                                      {bin.range}
-                                    </p>
+                                  ))}
+                                </div>
+                                <div className="flex items-center justify-between px-4 mt-3">
+                                  <div className="w-0 h-4 border-l border-secondary-300 relative">
+                                    <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-xs text-secondary-500">
+                                      {qs.min.toFixed(0)}
+                                    </span>
                                   </div>
-                                ))}
+                                  {qs.frequencyDistribution.length > 0 && (
+                                    <>
+                                      <div className="w-0 h-4 border-l border-secondary-300 relative">
+                                        <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-xs text-secondary-500">
+                                          {qs.frequencyDistribution[Math.floor(qs.frequencyDistribution.length / 2)].midPoint.toFixed(0)}
+                                        </span>
+                                      </div>
+                                    </>
+                                  )}
+                                  <div className="w-0 h-4 border-l border-secondary-300 relative">
+                                    <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-xs text-secondary-500">
+                                      {qs.max.toFixed(0)}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="flex items-center justify-center gap-2 mt-4">
+                                  <div className="w-2 h-2 bg-primary-500 rounded-full" />
+                                  <span className="text-xs text-secondary-500">横轴：数值范围 | 纵轴：人数占比</span>
+                                </div>
                               </div>
                             </div>
+                          </div>
+                        )}
+
+                        {hasRankingStats && qs.rankingStats && (
+                          <div className="space-y-4">
+                            <div className="bg-secondary-50 rounded-xl p-5 sm:p-6">
+                              <h4 className="text-sm font-semibold text-secondary-700 mb-4 flex items-center gap-2">
+                                <svg className="w-4 h-4 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                </svg>
+                                位置频率统计（共 {qs.rankingStats.totalAnswers} 份回答）
+                              </h4>
+                              <div className="overflow-x-auto">
+                                <table className="w-full text-sm">
+                                  <thead>
+                                    <tr className="border-b border-secondary-200">
+                                      <th className="text-left py-3 px-3 font-semibold text-secondary-700">选项</th>
+                                      {Array.from({ length: question.options.length }).map((_, pos) => (
+                                        <th key={pos} className="text-center py-3 px-3 font-semibold text-secondary-700">
+                                          {getPositionLabel(pos, question.options.length)}
+                                        </th>
+                                      ))}
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {Array.from(qs.rankingStats.positionFrequency.entries()).map(([optionValue, frequencies]) => {
+                                      const label = qs.rankingStats!.optionLabels.get(optionValue) || `选项${optionValue}`;
+                                      return (
+                                        <tr key={optionValue} className="border-b border-secondary-100 hover:bg-secondary-100/50">
+                                          <td className="py-3 px-3 font-medium text-secondary-800">{label}</td>
+                                          {frequencies.map((count, pos) => {
+                                            const percentage = qs.rankingStats!.totalAnswers > 0 
+                                              ? (count / qs.rankingStats!.totalAnswers) * 100 
+                                              : 0;
+                                            const isMax = count === Math.max(...frequencies);
+                                            return (
+                                              <td key={pos} className="py-3 px-3 text-center">
+                                                <div className={`inline-flex flex-col items-center ${
+                                                  isMax ? 'font-bold' : ''
+                                                }`}>
+                                                  <span className={`${
+                                                    isMax ? 'text-primary-600' : 'text-secondary-700'
+                                                  }`}>
+                                                    {count}
+                                                  </span>
+                                                  <span className="text-xs text-secondary-400">
+                                                    ({percentage.toFixed(1)}%)
+                                                  </span>
+                                                </div>
+                                              </td>
+                                            );
+                                          })}
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+
+                            {qs.rankingStats.commonCombinations.length > 0 && (
+                              <div className="bg-secondary-50 rounded-xl p-5 sm:p-6">
+                                <h4 className="text-sm font-semibold text-secondary-700 mb-4 flex items-center gap-2">
+                                  <svg className="w-4 h-4 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                                  </svg>
+                                  最常见的排序组合
+                                </h4>
+                                <div className="space-y-3">
+                                  {qs.rankingStats.commonCombinations.map((combo, idx) => (
+                                    <div 
+                                      key={idx} 
+                                      className={`flex items-center justify-between p-4 rounded-xl transition-all ${
+                                        idx === 0 
+                                          ? 'bg-primary-100 border border-primary-200' 
+                                          : 'bg-white border border-secondary-200'
+                                      }`}
+                                    >
+                                      <div className="flex items-center gap-3 flex-wrap">
+                                        <span className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
+                                          idx === 0 
+                                            ? 'bg-primary-500 text-white' 
+                                            : 'bg-secondary-200 text-secondary-600'
+                                        }`}>
+                                          {idx + 1}
+                                        </span>
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          {combo.combination.map((val, pos) => {
+                                            const label = qs.rankingStats!.optionLabels.get(val) || `选项${val}`;
+                                            return (
+                                              <React.Fragment key={val}>
+                                                <span className={`px-3 py-1.5 rounded-lg text-sm font-medium ${
+                                                  idx === 0 
+                                                    ? 'bg-primary-500 text-white' 
+                                                    : 'bg-secondary-100 text-secondary-700'
+                                                }`}>
+                                                  {label}
+                                                </span>
+                                                {pos < combo.combination.length - 1 && (
+                                                  <svg className="w-4 h-4 text-secondary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                                  </svg>
+                                                )}
+                                              </React.Fragment>
+                                            );
+                                          })}
+                                        </div>
+                                      </div>
+                                      <div className="flex items-center gap-2 flex-shrink-0">
+                                        <span className="text-sm text-secondary-500">{combo.count}人</span>
+                                        <span className={`text-sm font-bold px-2 py-1 rounded ${
+                                          idx === 0 
+                                            ? 'bg-primary-500 text-white' 
+                                            : 'bg-primary-100 text-primary-600'
+                                        }`}>
+                                          {combo.percentage.toFixed(1)}%
+                                        </span>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                           </div>
                         )}
 

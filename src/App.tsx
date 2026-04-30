@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Header from './components/layout/Header';
 import HomePage from './pages/HomePage';
@@ -5,8 +6,15 @@ import BuilderPage from './pages/BuilderPage';
 import SurveysPage from './pages/SurveysPage';
 import SurveyPage from './pages/SurveyPage';
 import ResultsPage from './pages/ResultsPage';
+import { useSurveyStore } from './store/surveyStore';
 
 function App() {
+  const initialize = useSurveyStore((state) => state.initialize);
+
+  useEffect(() => {
+    initialize();
+  }, [initialize]);
+
   return (
     <Router>
       <div className="min-h-screen flex flex-col">

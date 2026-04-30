@@ -19,22 +19,48 @@ const calculatePercentile = (sortedValues: number[], percentile: number): number
   return sortedValues[lowerIndex] * (1 - weight) + sortedValues[upperIndex] * weight;
 };
 
+interface HistogramBin {
+  range: string;
+  count: number;
+  percentage: number;
+  binMin: number;
+  binMax: number;
+}
+
 const calculateFrequencyDistribution = (
   values: number[],
   min: number,
   max: number,
-  bins: number = 5
-): { range: string; count: number; percentage: number; midPoint: number }[] => {
+  targetBins: number = 5
+): HistogramBin[] => {
   if (values.length === 0) return [];
   
-  const result: { range: string; count: number; percentage: number; midPoint: number }[] = [];
-  const binSize = (max - min) / bins;
+  const uniqueValues = [...new Set(values)].sort((a, b) => a - b);
+  const uniqueCount = uniqueValues.length;
   
-  for (let i = 0; i < bins; i++) {
+  if (uniqueCount <= targetBins && uniqueCount > 0) {
+    return uniqueValues.map((val, index) => {
+      const count = values.filter(v => v === val).length;
+      return {
+        range: `${val}`,
+        count,
+        percentage: (count / values.length) * 100,
+        binMin: val,
+        binMax: val,
+      };
+    });
+  }
+  
+  const sortedValues = [...values].sort((a, b) => a - b);
+  const result: HistogramBin[] = [];
+  
+  const equalWidthBins = Math.min(targetBins, uniqueCount);
+  const binSize = (max - min) / equalWidthBins;
+  
+  for (let i = 0; i < equalWidthBins; i++) {
     const binMin = min + i * binSize;
     const binMax = min + (i + 1) * binSize;
-    const isLast = i === bins - 1;
-    const midPoint = (binMin + binMax) / 2;
+    const isLast = i === equalWidthBins - 1;
     
     let count = 0;
     if (isLast) {
@@ -45,17 +71,24 @@ const calculateFrequencyDistribution = (
     
     result.push({
       range: binMin === binMax 
-        ? `${binMin}`
+        ? `${binMin.toFixed(0)}`
         : isLast 
           ? `${binMin.toFixed(0)} - ${binMax.toFixed(0)}`
           : `${binMin.toFixed(0)} - ${binMax.toFixed(0)}`,
       count,
       percentage: values.length > 0 ? (count / values.length) * 100 : 0,
-      midPoint,
+      binMin,
+      binMax,
     });
   }
   
-  return result;
+  const nonEmptyResult = result.filter(bin => bin.count > 0);
+  
+  if (nonEmptyResult.length === 0) {
+    return result;
+  }
+  
+  return nonEmptyResult;
 };
 
 const extractHighFrequencyWords = (
@@ -183,7 +216,7 @@ const ResultsPage: React.FC = () => {
         q25: number;
         q75: number;
         mean: number;
-        frequencyDistribution: { range: string; count: number; percentage: number; midPoint: number }[];
+        frequencyDistribution: HistogramBin[];
         highFrequencyWords: { word: string; count: number; percentage: number }[];
         answerLengthStats: { short: number; medium: number; long: number };
         rankingStats: RankingStats | null;
@@ -720,15 +753,15 @@ const ResultsPage: React.FC = () => {
                                 </svg>
                                 分布直方图
                               </h4>
-                              <div className="relative">
-                                <div className="flex items-end justify-center gap-3 h-52 px-8">
+                              <div className="relative px-4 sm:px-8">
+                                <div className="flex items-end justify-stretch gap-2 sm:gap-4 h-52">
                                   {qs.frequencyDistribution.map((bin, i) => (
-                                    <div key={i} className="flex flex-col items-center">
+                                    <div key={i} className="flex-1 flex flex-col items-center">
                                       <div className="text-xs font-medium text-secondary-600 mb-1">
                                         {bin.count}人
                                       </div>
                                       <div 
-                                        className="w-12 bg-gradient-to-t from-primary-600 to-primary-400 rounded-t-lg transition-all duration-500 flex-shrink-0"
+                                        className="w-full max-w-16 bg-gradient-to-t from-primary-600 to-primary-400 rounded-t-lg transition-all duration-500"
                                         style={{ 
                                           height: `${Math.max(8, bin.percentage * 2)}px`,
                                         }}
@@ -736,28 +769,41 @@ const ResultsPage: React.FC = () => {
                                     </div>
                                   ))}
                                 </div>
-                                <div className="flex items-center justify-between px-4 mt-3">
-                                  <div className="w-0 h-4 border-l border-secondary-300 relative">
-                                    <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-xs text-secondary-500">
-                                      {qs.min.toFixed(0)}
-                                    </span>
+                                <div className="relative mt-3">
+                                  <div className="absolute top-0 left-0 right-0 h-px bg-secondary-300" />
+                                  <div className="flex justify-between">
+                                    {(() => {
+                                      const bins = qs.frequencyDistribution;
+                                      if (bins.length === 0) return null;
+                                      
+                                      const ticks: number[] = [bins[0].binMin];
+                                      bins.forEach((bin) => {
+                                        ticks.push(bin.binMax);
+                                      });
+                                      
+                                      const uniqueTicks: number[] = [];
+                                      const seen = new Set<string>();
+                                      ticks.forEach((t) => {
+                                        const key = t.toFixed(0);
+                                        if (!seen.has(key)) {
+                                          seen.add(key);
+                                          uniqueTicks.push(t);
+                                        }
+                                      });
+                                      
+                                      return uniqueTicks.map((tick, i) => (
+                                        <div key={i} className="relative">
+                                          <div className="absolute -top-1 left-1/2 w-px h-2 bg-secondary-400 -translate-x-1/2" />
+                                          <span className="absolute top-2 left-1/2 -translate-x-1/2 text-xs text-secondary-500 whitespace-nowrap">
+                                            {tick.toFixed(0)}
+                                          </span>
+                                        </div>
+                                      ));
+                                    })()}
                                   </div>
-                                  {qs.frequencyDistribution.length > 0 && (
-                                    <>
-                                      <div className="w-0 h-4 border-l border-secondary-300 relative">
-                                        <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-xs text-secondary-500">
-                                          {qs.frequencyDistribution[Math.floor(qs.frequencyDistribution.length / 2)].midPoint.toFixed(0)}
-                                        </span>
-                                      </div>
-                                    </>
-                                  )}
-                                  <div className="w-0 h-4 border-l border-secondary-300 relative">
-                                    <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-xs text-secondary-500">
-                                      {qs.max.toFixed(0)}
-                                    </span>
-                                  </div>
+                                  <div className="pt-8" />
                                 </div>
-                                <div className="flex items-center justify-center gap-2 mt-4">
+                                <div className="flex items-center justify-center gap-2 mt-2">
                                   <div className="w-2 h-2 bg-primary-500 rounded-full" />
                                   <span className="text-xs text-secondary-500">横轴：数值范围 | 纵轴：人数占比</span>
                                 </div>

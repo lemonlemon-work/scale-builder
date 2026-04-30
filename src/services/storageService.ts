@@ -182,13 +182,16 @@ export const storageService = {
 
   exportAll: (): { data: string; filename: string } => {
     const surveys = storageService.getAllSurveys();
-    const responses = storageService.getAllResponses();
+    
+    const surveysWithResponses = surveys.map((survey) => ({
+      survey,
+      responses: storageService.getResponses(survey.id),
+    }));
     
     const exportData = {
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
-      surveys,
-      responses,
+      surveysWithResponses,
     };
     
     return {
@@ -201,6 +204,7 @@ export const storageService = {
     try {
       const data = parseJSONWithDates(jsonString) as {
         version: number;
+        surveysWithResponses?: Array<{ survey: Survey; responses: SurveyResponse[] }>;
         surveys?: Survey[];
         responses?: SurveyResponse[];
         survey?: Survey;
@@ -211,6 +215,26 @@ export const storageService = {
       
       const existingIndex = storageService.getSurveysIndex();
       const existingSurveyIds = new Set(existingIndex.map((s) => s.id));
+      
+      if (data.surveysWithResponses && Array.isArray(data.surveysWithResponses)) {
+        for (const item of data.surveysWithResponses) {
+          if (item.survey && !existingSurveyIds.has(item.survey.id)) {
+            storageService.setSurvey(item.survey);
+            surveysImported++;
+            
+            if (item.responses && Array.isArray(item.responses)) {
+              const existingResponses = storageService.getResponses(item.survey.id);
+              const existingIds = new Set(existingResponses.map((r) => r.id));
+              
+              const newResponses = item.responses.filter((r) => !existingIds.has(r.id));
+              if (newResponses.length > 0) {
+                storageService.setResponses(item.survey.id, [...existingResponses, ...newResponses]);
+                responsesImported += newResponses.length;
+              }
+            }
+          }
+        }
+      }
       
       if (data.surveys && Array.isArray(data.surveys)) {
         for (const survey of data.surveys) {
@@ -224,9 +248,20 @@ export const storageService = {
       if (data.survey && !existingSurveyIds.has(data.survey.id)) {
         storageService.setSurvey(data.survey);
         surveysImported++;
+        
+        if (data.responses && Array.isArray(data.responses)) {
+          const existingResponses = storageService.getResponses(data.survey.id);
+          const existingIds = new Set(existingResponses.map((r) => r.id));
+          
+          const newResponses = data.responses.filter((r) => !existingIds.has(r.id));
+          if (newResponses.length > 0) {
+            storageService.setResponses(data.survey.id, [...existingResponses, ...newResponses]);
+            responsesImported += newResponses.length;
+          }
+        }
       }
       
-      if (data.responses && Array.isArray(data.responses)) {
+      if (data.responses && Array.isArray(data.responses) && !data.survey) {
         const surveyResponses: Map<string, SurveyResponse[]> = new Map();
         
         for (const response of data.responses) {

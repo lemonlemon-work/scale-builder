@@ -2,6 +2,8 @@ import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSurveyStore } from '../store/surveyStore';
 import { storageService } from '../services/storageService';
+import ShareSurveyModal from '../components/ShareSurveyModal';
+import { Survey } from '../types';
 
 const SurveysPage: React.FC = () => {
   const navigate = useNavigate();
@@ -9,6 +11,7 @@ const SurveysPage: React.FC = () => {
   const { surveys, deleteSurvey, getResponsesBySurveyId, exportSurvey, exportAll, importData } = useSurveyStore();
   const [storageInfo, setStorageInfo] = useState<ReturnType<typeof storageService.getStorageInfo> | null>(null);
   const [showImportResult, setShowImportResult] = useState<{ success: boolean; surveysImported: number; responsesImported: number } | null>(null);
+  const [sharingSurvey, setSharingSurvey] = useState<Survey | null>(null);
 
   React.useEffect(() => {
     setStorageInfo(storageService.getStorageInfo());
@@ -285,10 +288,21 @@ const SurveysPage: React.FC = () => {
                           <div className="flex-1" />
                         )}
                         <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSharingSurvey(survey);
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-primary-50 text-primary-600 font-medium text-sm rounded-lg hover:bg-primary-100 transition-colors"
+                          title="分享问卷（生成局域网访问链接）"
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                          </svg>
+                          分享
+                        </button>
+                        <button
                           onClick={(e) => handleExportSurvey(survey.id, e)}
-                          className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-secondary-50 text-secondary-600 font-medium text-sm rounded-lg hover:bg-secondary-100 transition-colors ${
-                            responses.length > 0 ? '' : 'flex-1'
-                          }`}
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-secondary-50 text-secondary-600 font-medium text-sm rounded-lg hover:bg-secondary-100 transition-colors"
                           title="导出此问卷（含回答数据）"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -324,6 +338,13 @@ const SurveysPage: React.FC = () => {
           </div>
         )}
       </div>
+      
+      {sharingSurvey && (
+        <ShareSurveyModal
+          survey={sharingSurvey}
+          onClose={() => setSharingSurvey(null)}
+        />
+      )}
     </div>
   );
 };

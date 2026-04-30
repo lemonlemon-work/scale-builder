@@ -58,33 +58,20 @@ const BuilderPage: React.FC = () => {
 
     if (isCreating) {
       const newSurvey = createSurvey(survey.title, survey.description);
-      survey.questions.forEach((q) => {
-        addQuestion(newSurvey.id, q.type, q.title);
-        const storedSurvey = surveys.find((s) => s.id === newSurvey.id);
-        if (storedSurvey) {
-          const lastQuestion = storedSurvey.questions[storedSurvey.questions.length - 1];
-          updateQuestion(newSurvey.id, lastQuestion.id, {
-            options: q.options,
-            required: q.required,
-            description: q.description,
-            placeholder: q.placeholder,
-            minValue: q.minValue,
-            maxValue: q.maxValue,
-            step: q.step,
-            category: q.category,
-          });
-        }
+      updateSurvey(newSurvey.id, {
+        questions: survey.questions,
       });
       navigate('/surveys');
     } else {
       updateSurvey(survey.id, {
         title: survey.title,
         description: survey.description,
+        questions: survey.questions,
       });
       setShowSaveSuccess(true);
       setTimeout(() => setShowSaveSuccess(false), 2000);
     }
-  }, [survey, isCreating, createSurvey, addQuestion, surveys, updateQuestion, updateSurvey, navigate]);
+  }, [survey, isCreating, createSurvey, updateSurvey, navigate]);
 
   const handleUpdateSurveyInfo = (field: 'title' | 'description', value: string) => {
     if (!survey) return;

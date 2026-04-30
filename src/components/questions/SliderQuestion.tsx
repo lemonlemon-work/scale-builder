@@ -22,32 +22,57 @@ const SliderQuestion: React.FC<SliderQuestionProps> = ({
 
   return (
     <div className="question-container">
-      <div className="mb-5">
-        <h4 className="text-lg font-semibold text-secondary-900 leading-relaxed">
+      {/* Question Header */}
+      <div className="mb-6">
+        <h4 className="text-lg font-semibold text-secondary-900 leading-relaxed mb-2">
           {question.title}
           {question.required && <span className="text-danger-500 ml-1.5">*</span>}
         </h4>
         {question.description && (
-          <p className="text-secondary-500 text-sm mt-1.5">{question.description}</p>
+          <p className="text-secondary-500 text-sm">
+            {question.description}
+          </p>
         )}
       </div>
-      <div className="slider-container bg-secondary-50 rounded-xl p-6">
+
+      {/* Slider Container */}
+      <div className="bg-secondary-50 rounded-xl p-6">
+        {/* Value Display */}
         <div className="flex items-center justify-between mb-6">
-          <div className="text-center">
-            <span className="text-xs text-secondary-500 block mb-1">最小值</span>
-            <span className="text-base font-semibold text-secondary-600">{min}</span>
+          {/* Min Value */}
+          <div className="text-center flex-1">
+            <p className="text-xs text-secondary-500 uppercase tracking-wide mb-1">
+              最小值
+            </p>
+            <p className="text-lg font-semibold text-secondary-600">
+              {min}
+            </p>
           </div>
-          <div className="text-center">
-            <span className="text-xs text-secondary-500 block mb-1">当前值</span>
-            <span className="text-4xl font-bold text-primary-600 bg-primary-100 px-4 py-2 rounded-lg">
-              {value}
-            </span>
+
+          {/* Current Value - More Compact */}
+          <div className="text-center mx-4">
+            <p className="text-xs text-secondary-500 uppercase tracking-wide mb-2">
+              当前值
+            </p>
+            <div className="bg-primary-100 rounded-xl px-6 py-3">
+              <p className="text-3xl font-bold text-primary-600">
+                {value}
+              </p>
+            </div>
           </div>
-          <div className="text-center">
-            <span className="text-xs text-secondary-500 block mb-1">最大值</span>
-            <span className="text-base font-semibold text-secondary-600">{max}</span>
+
+          {/* Max Value */}
+          <div className="text-center flex-1">
+            <p className="text-xs text-secondary-500 uppercase tracking-wide mb-1">
+              最大值
+            </p>
+            <p className="text-lg font-semibold text-secondary-600">
+              {max}
+            </p>
           </div>
         </div>
+
+        {/* Slider Input */}
         <div className="relative mb-4">
           <input
             type="range"
@@ -63,17 +88,17 @@ const SliderQuestion: React.FC<SliderQuestionProps> = ({
             }}
           />
         </div>
-        <div className="flex justify-between">
-          {question.options.length > 0 && (
-            <>
-              {question.options.map((option) => (
-                <span key={option.id} className="text-sm text-secondary-500 font-medium">
-                  {option.label}
-                </span>
-              ))}
-            </>
-          )}
-        </div>
+
+        {/* Option Labels (if any) */}
+        {question.options && question.options.length > 0 && (
+          <div className="flex justify-between pt-4 border-t border-secondary-200">
+            {question.options.map((option) => (
+              <span key={option.id} className="text-sm text-secondary-500 font-medium">
+                {option.label}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

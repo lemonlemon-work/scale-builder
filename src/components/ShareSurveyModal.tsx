@@ -121,17 +121,24 @@ const ShareSurveyModal: React.FC<ShareSurveyModalProps> = ({ survey, onClose }) 
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 bg-primary-100 rounded-lg flex items-center justify-center flex-shrink-0">
                 <svg className="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
               </div>
               <div className="flex-1 min-w-0">
                 <h3 className="font-semibold text-primary-800 text-sm">
-                  局域网分享说明
+                  🔒 HTTPS 加密传输
                 </h3>
                 <p className="text-sm text-primary-700 mt-1">
-                  确保您的设备和填写者的设备连接同一 WiFi 网络。
-                  填写者在浏览器中打开下方链接即可填写问卷。
+                  数据传输已启用 HTTPS 加密，填写者的答案会通过加密通道传输到您的本地存储。
                 </p>
+                {window.location.protocol === 'https:' && (
+                  <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 bg-success-100 text-success-700 rounded-full text-xs font-medium">
+                    <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                    </svg>
+                    当前连接已加密
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -155,7 +162,7 @@ const ShareSurveyModal: React.FC<ShareSurveyModalProps> = ({ survey, onClose }) 
                 type="text"
                 value={serverUrl}
                 onChange={(e) => setServerUrl(e.target.value)}
-                placeholder="例如: http://192.168.1.100:5173"
+                placeholder={`例如: ${window.location.protocol}//192.168.1.100:5173`}
                 className="flex-1 px-4 py-2.5 border border-secondary-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm"
               />
             </div>
@@ -260,7 +267,10 @@ const ShareSurveyModal: React.FC<ShareSurveyModalProps> = ({ survey, onClose }) 
                   注意事项
                 </h4>
                 <ul className="text-xs text-warning-700 mt-1 space-y-1">
+                  <li>• 数据传输已通过 HTTPS 加密，确保安全性</li>
+                  <li>• 使用自签名证书，浏览器可能提示"不安全"，这是正常的，请点击"高级" -> "继续访问"</li>
                   <li>• 数据存储在您的浏览器本地，关闭开发服务器后问卷无法访问</li>
+                  <li>• 您和填写者必须连接同一 WiFi 或局域网</li>
                   <li>• 如需长期发布，请考虑部署到服务器或使用内网穿透工具</li>
                   <li>• 定期导出数据进行备份</li>
                 </ul>

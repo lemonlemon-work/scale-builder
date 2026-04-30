@@ -723,48 +723,50 @@ const ResultsPage: React.FC = () => {
 
                         {hasNumericStats && qs.type === QuestionType.SLIDER && qs.frequencyDistribution.length > 0 && (
                           <div className="space-y-6">
-                            <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-                              <div className="bg-secondary-50 rounded-xl p-4 text-center">
-                                <p className="text-xs text-secondary-500 uppercase tracking-wide mb-1">最小值</p>
-                                <p className="text-xl font-bold text-danger-500">{qs.min.toFixed(1)}</p>
-                              </div>
-                              <div className="bg-secondary-50 rounded-xl p-4 text-center">
-                                <p className="text-xs text-secondary-500 uppercase tracking-wide mb-1">25分位</p>
-                                <p className="text-xl font-bold text-secondary-700">{qs.q25.toFixed(1)}</p>
-                              </div>
-                              <div className="bg-primary-50 rounded-xl p-4 text-center border border-primary-200">
-                                <p className="text-xs text-primary-600 uppercase tracking-wide mb-1 font-medium">中位数</p>
-                                <p className="text-xl font-bold text-primary-600">{qs.median.toFixed(1)}</p>
-                              </div>
-                              <div className="bg-secondary-50 rounded-xl p-4 text-center">
-                                <p className="text-xs text-secondary-500 uppercase tracking-wide mb-1">75分位</p>
-                                <p className="text-xl font-bold text-secondary-700">{qs.q75.toFixed(1)}</p>
-                              </div>
-                              <div className="bg-secondary-50 rounded-xl p-4 text-center">
-                                <p className="text-xs text-secondary-500 uppercase tracking-wide mb-1">最大值</p>
-                                <p className="text-xl font-bold text-success-500">{qs.max.toFixed(1)}</p>
-                              </div>
-                            </div>
-
                             <div className="bg-secondary-50 rounded-xl p-5 sm:p-6">
-                              <h4 className="text-sm font-semibold text-secondary-700 mb-4 flex items-center gap-2">
-                                <svg className="w-4 h-4 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                                </svg>
-                                分布直方图
-                              </h4>
+                              <div className="flex items-start justify-between gap-4 mb-4">
+                                <h4 className="text-sm font-semibold text-secondary-700 flex items-center gap-2">
+                                  <svg className="w-4 h-4 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                                  </svg>
+                                  分布直方图
+                                </h4>
+                                <div className="flex flex-wrap gap-4 text-xs text-secondary-600">
+                                  <span className="inline-flex items-center gap-1">
+                                    <span className="text-secondary-400">最小值:</span>
+                                    <span className="font-medium text-danger-600">{qs.min.toFixed(1)}</span>
+                                  </span>
+                                  <span className="inline-flex items-center gap-1">
+                                    <span className="text-secondary-400">中位数:</span>
+                                    <span className="font-medium text-primary-600">{qs.median.toFixed(1)}</span>
+                                  </span>
+                                  <span className="inline-flex items-center gap-1">
+                                    <span className="text-secondary-400">最大值:</span>
+                                    <span className="font-medium text-success-600">{qs.max.toFixed(1)}</span>
+                                  </span>
+                                </div>
+                              </div>
                               <div className="relative px-4 sm:px-8">
                                 <div className="flex items-end justify-stretch gap-2 sm:gap-4 h-52">
                                   {qs.frequencyDistribution.map((bin, i) => (
-                                    <div key={i} className="flex-1 flex flex-col items-center">
+                                    <div key={i} className="flex-1 flex flex-col items-center group">
+                                      <div className="absolute -top-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+                                        <div className="bg-secondary-800 text-white text-xs px-3 py-2 rounded-lg shadow-lg whitespace-nowrap">
+                                          <div className="font-semibold mb-1">区间: {bin.range}</div>
+                                          <div>人数: <span className="font-semibold">{bin.count}</span></div>
+                                          <div>占比: <span className="font-semibold">{bin.percentage.toFixed(1)}%</span></div>
+                                          <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-secondary-800 rotate-45" />
+                                        </div>
+                                      </div>
                                       <div className="text-xs font-medium text-secondary-600 mb-1">
                                         {bin.count}人
                                       </div>
                                       <div 
-                                        className="w-full max-w-16 bg-gradient-to-t from-primary-600 to-primary-400 rounded-t-lg transition-all duration-500"
+                                        className="w-full max-w-16 bg-gradient-to-t from-primary-600 to-primary-400 rounded-t-lg transition-all duration-500 cursor-pointer group-hover:from-primary-700 group-hover:to-primary-500"
                                         style={{ 
                                           height: `${Math.max(8, bin.percentage * 2)}px`,
                                         }}
+                                        title={`区间: ${bin.range}, 人数: ${bin.count}, 占比: ${bin.percentage.toFixed(1)}%`}
                                       />
                                     </div>
                                   ))}
@@ -776,20 +778,38 @@ const ResultsPage: React.FC = () => {
                                       const bins = qs.frequencyDistribution;
                                       if (bins.length === 0) return null;
                                       
-                                      const ticks: number[] = [bins[0].binMin];
-                                      bins.forEach((bin) => {
-                                        ticks.push(bin.binMax);
-                                      });
+                                      let ticks: number[] = [];
+                                      if (bins.length === 1) {
+                                        ticks = [bins[0].binMin, bins[0].binMax];
+                                      } else {
+                                        ticks = [bins[0].binMin];
+                                        bins.forEach((bin) => {
+                                          ticks.push(bin.binMax);
+                                        });
+                                      }
                                       
                                       const uniqueTicks: number[] = [];
                                       const seen = new Set<string>();
                                       ticks.forEach((t) => {
-                                        const key = t.toFixed(0);
+                                        const key = t.toFixed(2);
                                         if (!seen.has(key)) {
                                           seen.add(key);
                                           uniqueTicks.push(t);
                                         }
                                       });
+                                      
+                                      if (uniqueTicks.length === 1 && bins.length > 0) {
+                                        return (
+                                          <div className="flex-1 flex flex-col items-center">
+                                            <div className="relative">
+                                              <div className="absolute -top-1 left-1/2 w-px h-2 bg-secondary-400 -translate-x-1/2" />
+                                              <span className="absolute top-2 left-1/2 -translate-x-1/2 text-xs text-secondary-500 whitespace-nowrap">
+                                                {bins[0].range}
+                                              </span>
+                                            </div>
+                                          </div>
+                                        );
+                                      }
                                       
                                       return uniqueTicks.map((tick, i) => (
                                         <div key={i} className="relative">
@@ -806,6 +826,9 @@ const ResultsPage: React.FC = () => {
                                 <div className="flex items-center justify-center gap-2 mt-2">
                                   <div className="w-2 h-2 bg-primary-500 rounded-full" />
                                   <span className="text-xs text-secondary-500">横轴：数值范围 | 纵轴：人数占比</span>
+                                  <span className="text-xs text-primary-500 ml-2">
+                                    (鼠标悬停查看详情)
+                                  </span>
                                 </div>
                               </div>
                             </div>
